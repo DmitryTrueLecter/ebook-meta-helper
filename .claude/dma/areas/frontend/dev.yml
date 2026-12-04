@@ -15,19 +15,13 @@ context: |
 write:
   - apps/frontend/src/**
   - apps/frontend/index.html
+  - apps/frontend/env.d.ts
   - apps/frontend/package.json
+  - apps/frontend/package-lock.json
   - apps/frontend/tsconfig*.json
   - apps/frontend/vite.config.ts
+  - apps/frontend/vitest.config.ts
   - apps/frontend/tailwind.config.*
+  - apps/frontend/postcss.config.js
+  - apps/frontend/.eslintrc.cjs
   - apps/frontend/components.json
-  - apps/frontend/Dockerfile
-
-test_command: cd apps/frontend && npm run type-check
-
-guidelines:
-  - Composition API + <script setup lang="ts"> in every component.
-  - Page components named *View.vue, placed in src/pages/.
-  - API calls only through src/services/api.ts. Return typed responses from src/types/.
-  - Use shadcn-vue Table for file/directory listings. Use shadcn-vue Dialog for confirmations.
-  - Tailwind for layout. Do not write custom CSS unless shadcn-vue + Tailwind cannot solve it.
-  - Add shadcn-vue components with: npx shadcn-vue@latest add <component-name>

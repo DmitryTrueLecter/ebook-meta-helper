@@ -1,0 +1,39 @@
+name: backend
+display_name: Backend
+
+paths:
+  - apps/backend/**
+
+test_command: cd apps/backend && PYTHONPATH=. .venv/bin/python -m pytest -x
+
+check_commands:
+  - "# BE-CONTRACT-001\ncd apps/backend && PYTHONPATH=. .venv/bin/python scripts/export_openapi.py && git diff --exit-code -- contract/openapi.json"
+  - "# BE-ROUTES-001\n! ( grep -rnE '\\b(db|session)\\.(query|execute|scalars?)\\(|\\bselect\\(' apps/backend/app/api/routes --include='*.py' )"
+  - "# BE-ASYNC-001\n! ( grep -rnE 'AsyncSession|async_sessionmaker|create_async_engine' apps/backend/app apps/backend/db apps/backend/alembic --include='*.py' )"
+  - "# BE-EXCEPT-001\n! ( grep -rnE '^\\s*except\\s*:' apps/backend/app apps/backend/db --include='*.py' )"
+  - "# BE-EVAL-001\n! ( grep -rnE '(^|[^.\\w])(eval|exec)\\(' apps/backend/app apps/backend/db --include='*.py' )"
+  - "# BE-PROJ-001\n! ( grep -rn 'jsonable_encoder' apps/backend/app --include='*.py' )"
+  - "# BE-SQL-001\n! ( grep -rnE 'text\\(\\s*f[\"'']|execute\\(\\s*f[\"'']' apps/backend/app apps/backend/db --include='*.py' )"
+
+stack:
+  language: Python 3.12
+  framework: FastAPI
+  db: SQLAlchemy 2.0 (sync) + MariaDB + Alembic
+  ai: OpenAI API
+  tests: pytest
+
+test_levels:
+  unit: pytest
+  integration: pytest
+
+cross_team:
+  - "DB model changes → update alembic migration"
+  - "new API endpoint → may require frontend service layer update"
+  - "pipeline changes → update docs/IMPLEMENTATION_PLAN.md status"
+
+review_checks:
+  - "No mutable default arguments (def fn(items=[]))"
+  - "Type hints on all public function signatures"
+  - "No secrets in code — must come from environment variables"
+  - "Every FastAPI endpoint must declare a typed response_model (Pydantic schema)"
+  - "Never create migration files by hand — use alembic revision --autogenerate"

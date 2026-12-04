@@ -1,0 +1,40 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/.env)",
+      "Read(./.mcp.json)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git reset --hard *)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "excludedCommands": [
+      "git fetch *",
+      "git pull *",
+      "git push *",
+      "git ls-remote *",
+      "git -C * fetch *",
+      "git -C * pull *",
+      "git -C * push *",
+      "git -C * ls-remote *",
+      "dma *"
+    ],
+    "network": {
+      "allowLocalBinding": true,
+      "allowedDomains": [
+        "api.anthropic.com",
+        "api.linear.app",
+        "github.com",
+        "api.github.com"
+      ]
+    }
+  },
+  "promptCacheTtl": "1h",
+  "subagentPromptCacheTtl": "1h"
+}

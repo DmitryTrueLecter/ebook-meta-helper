@@ -1,0 +1,63 @@
+# Project-level architecture — authoritative, written via sentinel (Mode: structure).
+# The over-area layer: how the layers fit together, the contracts that cross area
+# boundaries, and what forces architect review. Per-area architecture lives in
+# areas/<area>/area.yml; this file is the trunk.
+#
+# A fresh project ships this file with every section empty — that is normal.
+# `architecture:` is written by sentinel (Mode: migrate, step 7) from the code:
+# the deployable units, what each owns, the direction of dependencies, how they
+# coordinate. The architect reads it and changes it only through an approved
+# recommendation landed in Mode: structure; it never writes it inside a design.
+# The other sections fill as cross-area decisions are made.
+#
+architecture: |
+  api — one image (root `Dockerfile`, service `api` in `docker-compose.yml`), entry
+  `apps/backend/run_api.py` → `app.api.main:app` (uvicorn, :8000). Owns the HTTP
+  surface: routers in `app/api/routes/` (`directories`, `files`, `scan`) under `/api`,
+  Pydantic schemas in `app/api/schemas.py`, and serving the built SPA from
+  `frontend/dist` via `StaticFiles`. Reads and writes MariaDB only through
+  `db/repos/*`; never touches book files or OpenAI itself. Runs `alembic upgrade head`
+  on start (`RUN_MIGRATIONS=1` in `docker-entrypoint.sh`). Public behind Traefik
+  basic-auth; the app has no auth of its own.
+
+  watcher — same image, service `watcher`, entry `run_watcher.py` →
+  `app.pipeline.watcher.run_watcher`: a single-threaded loop that every
+  `WATCH_SLEEP_SECONDS` does one unit of work, discover-priority — claim a pending
+  `ScanJob` and run `app/pipeline/scan_cycle` (FS↔DB reconcile + metadata read, no AI);
+  else `analyze_drain.drain_one_analyze` (one `analyze_queued` file through
+  `process_file.analyze_file` → `app/ai/enrich`, OpenAI); else enqueue and claim an
+  idle sweep of `NEW_BOOKS_DIR`. Owns the filesystem side (`app/scanner`,
+  `app/metadata`, `app/naming`, `app/move`) and every OpenAI call. Shares `db/`
+  with api; mounts the same `/data/new_books` and `/data/books_ready` volumes.
+  `run_scan.py` is a manual one-shot of the scanner against `NEW_BOOKS_DIR`.
+
+  frontend — `apps/frontend`, a Vue 3 SPA built in the image's first stage and copied
+  into api's `frontend/dist`; not deployed separately. Talks to the backend only over
+  HTTP through `src/services/api.ts` (`API_BASE = '/api'`, same origin). Its types
+  derive from `apps/backend/contract/openapi.json` (exported by
+  `apps/backend/scripts/export_openapi.py`) into `src/types/generated/openapi.ts`;
+  that file is the only compile-time link between the two areas.
+
+  Coordination — api and watcher never call each other; MariaDB is the queue. api
+  inserts `scan_jobs` rows (`POST /api/directories/{id}/discover` →
+  `scan_job_repo.create`) and sets `file_records.status = analyze_queued`
+  (`POST /api/files/{id}/enrich`); watcher claims them with a status-guarded UPDATE
+  checked by `rowcount == 1` (`scan_job_repo.claim_next_pending`: pending → running;
+  `file_repo.claim_next_analyze_queued`: analyze_queued → reading). On start watcher
+  resets in-flight file rows back to `analyze_queued`
+  (`file_repo.reset_stalled_to_analyze_queued`). api reports progress by reading the
+  same rows (`GET /api/scan/status`).
+
+# Contracts that cross area boundaries. A change to any of these ripples to every
+# listed consumer and requires architect review (see escalation_triggers).
+shared_interfaces: []
+
+# Changes that must route through architect before a dev task is created.
+escalation_triggers: []
+
+# Project-specific cross-area invariants — ARCH-* rules that only make sense for
+# this project. The generic ARCH-* namespace lives in the shared-plugin architect
+# prompt (agents/architect.md -> ## Project-level invariants). area.yml
+# review_checks cite these by id and carry the area-side ENFORCEMENT; this section
+# is their source-of-truth definition.
+invariants: []

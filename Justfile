@@ -1,4 +1,4 @@
-import '.claude/Justfile'
+import '.claude/dma/Justfile'
 
 # List available recipes (default when `just` is invoked without arguments)
 default:

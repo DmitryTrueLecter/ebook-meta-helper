@@ -1,0 +1,44 @@
+name: frontend
+display_name: Frontend
+
+paths:
+  - apps/frontend/**
+
+test_command: cd apps/frontend && npm test
+
+check_commands:
+  - "cd apps/frontend && npm run type-check"
+  - "cd apps/frontend && npx eslint ."
+  - "# FE-CONTRACT-001\ncd apps/frontend && npm run gen:types && git diff --exit-code -- src/types/generated/openapi.ts"
+  - "# FE-CONTRACT-002\n! ( grep -nE 'export interface (FileListItem|DirectoryDetail|FileDetail|MetadataSnapshot|ScanJobStatus|PaginatedFiles)\\b' apps/frontend/src/types/index.ts )"
+  - "# FE-SFC-001\n! ( grep -rnE 'defineComponent\\(|export default \\{' apps/frontend/src --include='*.vue' )"
+  - "# FE-SFC-002\n! ( grep -rL '<script setup lang=\"ts\">' apps/frontend/src --include='*.vue' | grep . )"
+  - "# FE-HTTP-001\n! ( grep -rnE '\\bfetch\\(' apps/frontend/src --include='*.ts' --include='*.vue' --exclude-dir=services --exclude-dir=__tests__ )"
+  - "# FE-URL-001\n! ( grep -rnE 'https?://' apps/frontend/src --include='*.ts' --include='*.vue' --exclude-dir=__tests__ --exclude-dir=generated )"
+  - "# FE-STYLE-001\n! ( grep -rnE '\\sstyle=\"' apps/frontend/src --include='*.vue' --exclude-dir=ui )"
+  - "# FE-ANY-001\n! ( grep -rnE ':\\s*any\\b|<any>|\\bas any\\b' apps/frontend/src --include='*.ts' --include='*.vue' --exclude-dir=__tests__ --exclude-dir=generated )"
+
+stack:
+  language: TypeScript
+  framework: Vue 3 (Composition API + <script setup>)
+  build: Vite
+  ui: shadcn-vue + Tailwind CSS
+  routing: Vue Router
+  http: fetch / axios (through service layer)
+  container: Docker (Node dev server with hot reload)
+  tests: Vitest + Vue Test Utils (happy-dom)
+
+test_levels:
+  unit: Vitest + Vue Test Utils (happy-dom)
+  integration: Vitest + Vue Test Utils (happy-dom)
+
+cross_team:
+  - "new API endpoint or changed response shape → backend"
+
+review_checks:
+  - "Promises must be awaited or explicitly handled"
+  - "shadcn-vue components in src/components/ui/ must not be edited manually — regenerate via CLI"
+
+file_size_caps:
+  look: 250
+  must_justify: 400

@@ -1,0 +1,51 @@
+# Project-level configuration for the multi-agent system.
+# Agents read this file to understand project structure, task management, and conventions.
+
+# The layout this file is in. The plugin serves one version and refuses an older
+# project (CONFIG_OUTDATED) until `dma migrate all` brings it up and stamps this.
+schema_version: 2
+
+vcs:
+  dev_branch: dev
+  branch_prefix: "ai/"   # all branches: <branch_prefix><ISSUE-KEY> for both Epic and Task
+
+tasks:
+  provider: linear
+  team_key: DMI
+  project: ebook-meta-helper
+
+  workflow:
+    # Semantic status key → display name in this project's tracker workflow.
+    statuses:
+      to_do: "Todo"
+      in_progress: "In Progress"
+      code_review: "Code Review"
+      on_hold: "On Hold"
+      awaiting_merge: "Awaiting Merge"
+      awaiting_ops: "Awaiting Ops"     # devops handoff target — human executes runbook here
+      sentinel_inbox: "Sentinel"       # where `dma sentinel flag` files prompt defects; sentinel triages from here
+      done: "Done"
+
+# Project-level path fence for the devops agent.
+# Globs are resolved relative to project root. Files matching any glob below
+# are devops's write scope; the write hook keeps dev out of them.
+devops_paths:
+  - "Dockerfile"
+  - "docker-entrypoint.sh"
+  - "docker-compose*.yml"
+  - ".dockerignore"
+  - ".github/workflows/**"
+  - "Justfile"
+  - ".env.example"
+  - ".claude/devops/**"
+
+runtime:
+  python: apps/backend/.venv/bin/python
+  node: apps/frontend/node_modules/.bin
+
+worktree:
+  # Per-task worktrees are fresh checkouts without gitignored runtime artifacts.
+  link_paths:
+    - apps/backend/.venv
+  setup_commands:
+    - npm ci --prefix apps/frontend --no-audit --no-fund
