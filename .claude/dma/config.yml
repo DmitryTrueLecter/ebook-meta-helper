@@ -37,7 +37,7 @@ devops_paths:
   - ".github/workflows/**"
   - "Justfile"
   - ".env.example"
-  - ".claude/devops/**"
+  - ".claude/dma/devops/**"
 
 runtime:
   python: apps/backend/.venv/bin/python
